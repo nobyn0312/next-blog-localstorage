@@ -1,103 +1,151 @@
+"use client";
 import Image from "next/image";
+import React, { useEffect, useState } from "react";
+
+type Blog = {
+	title: string;
+	content: string;
+	createdAt: Date;
+	keyVisual: string;
+};
 
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+	const [inputTitle, setInputTitle] = useState("");
+	const [inputContent, setInputContent] = useState("");
+	const [blogArray, setBlogArray] = useState<Blog[]>([]);
+	const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
-  );
+  useEffect(() => {
+    const saved = localStorage.getItem("blogs");
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      // createdAt を Date 型に戻す
+      const restored = parsed.map((b: any) => ({
+        ...b,
+        createdAt: new Date(b.createdAt),
+      }));
+      setBlogArray(restored);
+    }
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem("blogs", JSON.stringify(blogArray));
+  }, [blogArray]);
+
+  const onClickPost = () => {
+    if (!inputTitle || !inputContent)
+      return alert("タイトルと内容を入力してください！");
+
+    if (editingIndex !== null) {
+      // 編集中なら上書き
+      const updated = [...blogArray];
+      updated[editingIndex] = {
+        ...updated[editingIndex],
+        title: inputTitle,
+        content: inputContent,
+      };
+      setBlogArray(updated);
+      setEditingIndex(null);
+    } else {
+      // 新規投稿
+      const newBlog: Blog = {
+        title: inputTitle,
+        content: inputContent,
+        createdAt: new Date(),
+        keyVisual: "/next.svg",
+      };
+      setBlogArray([...blogArray, newBlog]);
+    }
+
+    setInputTitle("");
+    setInputContent("");
+  };
+
+  
+	const onClickDelete = (index: number) => {
+		const newBlog = blogArray.filter((_, i) => i !== index);
+		setBlogArray(newBlog);
+	};
+
+	const onClickEdit = (index: number) => {
+    setInputTitle(blogArray[index].title);
+		setInputContent(blogArray[index].content);
+
+		setEditingIndex(index);
+	};
+
+	return (
+		<main className='min-h-screen bg-blue-50 py-12 px-4'>
+			<div className='max-w-2xl mx-auto bg-white border-2 border-blue-300 rounded-2xl shadow-sm p-6 space-y-5'>
+				<h1 className='text-2xl font-bold text-blue-700 text-center'>
+					ブログ投稿フォーム
+				</h1>
+
+				<div className='flex flex-col gap-4'>
+					<input
+						type='text'
+						placeholder='タイトルを入力'
+						value={inputTitle}
+						onChange={(e) => setInputTitle(e.target.value)}
+						className='w-full border border-blue-300 rounded-md px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400 placeholder-gray-400'
+					/>
+
+					<textarea
+						placeholder='記事の内容を入力'
+						value={inputContent}
+						onChange={(e) => setInputContent(e.target.value)}
+						className='w-full border border-blue-300 rounded-md px-4 py-2 h-32 resize-none focus:outline-none focus:ring-2 focus:ring-blue-400 placeholder-gray-400'
+					/>
+
+					<button
+						onClick={onClickPost}
+						className='w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 rounded-lg transition-all duration-200'
+					>
+						投稿する
+					</button>
+				</div>
+			</div>
+
+			<div className='max-w-3xl mx-auto mt-12 space-y-6'>
+				{blogArray.map((blog, index) => (
+					<div
+						key={index}
+						className='bg-white shadow-md border border-blue-100 rounded-xl p-5 hover:shadow-lg transition-all duration-200'
+					>
+						<div className='text-sm text-gray-500 mb-2'>
+							{blog.createdAt.toLocaleString()}
+						</div>
+						<Image
+							src={blog.keyVisual}
+							width={320}
+							height={180}
+							alt='写真'
+							className='rounded-lg mb-4'
+						/>
+						<h2 className='text-xl font-bold text-blue-700 mb-2'>
+							{blog.title}
+						</h2>
+						<p className='text-gray-700 whitespace-pre-wrap mb-4'>
+							{blog.content}
+						</p>
+
+						<div className='flex gap-3'>
+							<button
+								onClick={() => onClickEdit(index)}
+								className='px-4 py-2 bg-yellow-400 hover:bg-yellow-500 text-white rounded-lg font-semibold'
+							>
+								編集
+							</button>
+							<button
+								onClick={() => onClickDelete(index)}
+								className='px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg font-semibold'
+							>
+								削除
+							</button>
+						</div>
+					</div>
+				))}
+			</div>
+		</main>
+	);
 }
